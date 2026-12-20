@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>دفتر الأرقام</title>
+<meta name="claude:search" content="تطبيق دفتر أرقام تليفونات يعمل بدون إنترنت. تضيف أسماء وأرقام، تقسمهم فئات، تتصل بالضغط، وتستورد من جهات اتصال الموبايل أو ملف vCard. شبيه بتطبيقات جهات الاتصال وتروكولر.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f8;--card:#fff;--tx:#1a1d1f;--mut:#667;--pri:#0f766e;--prt:#fff;--bd:#e2e5e8;--red:#c0392b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121416;--card:#1c1f22;--tx:#eceff1;--mut:#9aa3aa;--pri:#2dd4bf;--prt:#06231f;--bd:#2c3135;--red:#ff7b6b}}
+:root[data-theme="dark"]{--bg:#121416;--card:#1c1f22;--tx:#eceff1;--mut:#9aa3aa;--pri:#2dd4bf;--prt:#06231f;--bd:#2c3135;--red:#ff7b6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;max-width:640px;margin-inline:auto;padding-bottom:90px}
+header{padding:14px 16px 6px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}
+input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;width:100%}
+.search{padding:0 16px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px}
+.chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:20px;padding:7px 14px;font:inherit;font-size:14px}
+.chip.on{background:var(--pri);color:var(--prt);border-color:var(--pri)}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;margin:0 16px 8px;padding:10px 12px}
+.av{width:42px;height:42px;border-radius:50%;background:var(--pri);color:var(--prt);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.inf{flex:1;min-width:0;cursor:pointer}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{color:var(--mut);font-size:13px;direction:ltr;text-align:right}
+.tag{font-size:12px;color:var(--mut)}
+.call{width:44px;height:44px;border-radius:50%;background:var(--pri);color:var(--prt);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:20px;flex:none}
+.fab{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));inset-inline-start:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--pri);color:var(--prt);font-size:30px;box-shadow:0 4px 14px #0004}
+.btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;padding:10px 14px;font:inherit}
+.btn.p{background:var(--pri);color:var(--prt);border-color:var(--pri)}
+.btn.d{color:var(--red)}
+.ov{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90%;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+.empty{text-align:center;color:var(--mut);padding:40px 20px;line-height:1.8}
+.cl{display:flex;gap:8px;margin-bottom:8px}
+.pk{max-height:45vh;overflow:auto}
+.pi{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--bd)}
+.pi input{width:20px;height:20px;flex:none}
+.pi span{direction:ltr;color:var(--mut);font-size:13px;margin-inline-start:auto}
+.note{font-size:12px;color:var(--mut);line-height:1.7;margin-top:8px}
+</style>
+</head>
+<body>
+<header><h1>📒 دفتر الأرقام</h1><div class="row" style="flex:none;gap:6px"><button class="btn" id="bImp">استيراد</button><button class="btn" id="bSet">⚙️</button></div></header>
+<div class="search"><input id="q" type="search" placeholder="ابحث بالاسم أو الرقم"></div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<button class="fab" id="fab" aria-label="إضافة">+</button>
+
+<div class="ov" id="ovForm"><div class="sheet">
+<h2 id="fTitle">جهة اتصال جديدة</h2>
+<div class="f"><label>الاسم</label><input id="fn" autocomplete="off"></div>
+<div class="f"><label>رقم التليفون</label><input id="fp" type="tel" dir="ltr" inputmode="tel"></div>
+<div class="f"><label>الفئة</label><select id="fc"></select></div>
+<div class="row"><button class="btn p" id="fSave">حفظ</button><button class="btn" id="fCancel">إلغاء</button></div>
+<div class="row" id="delRow" style="margin-top:8px;display:none"><button class="btn d" id="fDel">حذف</button></div>
+<div id="delAsk" class="note" style="display:none;color:var(--red)">متأكد من الحذف؟ <button class="btn d" id="fDel2">أيوه احذف</button></div>
+</div></div>
+
+<div class="ov" id="ovImp"><div class="sheet">
+<h2>استيراد أرقام</h2>
+<div class="row"><button class="btn p" id="iPhone">من جهات اتصال الموبايل</button><button class="btn" id="iFile">من ملف vCard ‏(.vcf)</button></div>
+<input type="file" id="vcf" accept=".vcf,text/vcard,text/x-vcard" hidden>
+<div class="note" id="iMsg">تروكولر مش بيسمح لأي تطبيق يقرأ قاعدة بياناته. الطريقة العملية: اختار من جهات اتصال موبايلك (اللي تروكولر بيعرضها كمان لو مفعّل مزامنة الدفتر)، أو صدّر ملف vCard من أي تطبيق وارفعه هنا.</div>
+<div id="pickBox" style="display:none">
+<div class="f" style="margin-top:10px"><label>الفئة للأرقام المستوردة</label><select id="pc"></select></div>
+<div class="pk" id="pk"></div>
+<div class="row" style="margin-top:10px"><button class="btn p" id="pOk">إضافة المحدد</button><button class="btn" id="pAll">تحديد الكل</button></div></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="iClose">إغلاق</button></div>
+</div></div>
+
+<div class="ov" id="ovSet"><div class="sheet">
+<h2>الفئات والنسخ الاحتياطي</h2>
+<div id="catList"></div>
+<div class="cl"><input id="nc" placeholder="فئة جديدة"><button class="btn p" id="ncAdd" style="flex:none">إضافة</button></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="bExp">تصدير نسخة</button><button class="btn" id="bRes">استرجاع نسخة</button></div>
+<input type="file" id="jf" accept=".json,application/json" hidden>
+<div class="note" id="sMsg">كل البيانات محفوظة على جهازك فقط. للتثبيت: في كروم أندرويد اختار «تثبيت التطبيق»، وفي آيفون من زر المشاركة اختار «إضافة إلى الشاشة الرئيسية»، وعلى الكمبيوتر من أيقونة التثبيت في شريط العنوان.</div>
+<div class="row" style="margin-top:10px"><button class="btn" id="sClose">إغلاق</button></div>
+</div></div>
+
+<div class="ov" id="ovSh"><div class="sheet">
+<h2>حفظ رقم مُشارَك</h2>
+<div class="f"><label>الاسم</label><input id="sn" autocomplete="off"></div>
+<div class="f"><label>الرقم</label><input id="sp" type="tel" dir="ltr"></div>
+<div class="note" id="sw" style="color:var(--red);display:none"></div>
+<div class="note">اضغط على الفئة للحفظ فورًا</div>
+<div class="row" id="sc" style="margin-top:6px"></div>
+<div class="row" style="margin-top:10px"><button class="btn" id="sx">إلغاء</button></div>
+</div></div>
+
+<script>
+(function(){
+var KEY="phonebook:v1",S={contacts:[],cats:["عائلة","أصدقاء","شغل"]},flt="الكل",editId=null,cand=[];
+try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&o.contacts)S=o}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function clean(p){return String(p||"").replace(/[^\d+]/g,"")}
+function show(id,v){$(id).classList.toggle("show",v)}
+
+function render(){
+ var c=$("chips"),h="";
+ ["الكل"].concat(S.cats,["بدون فئة"]).forEach(function(k){h+='<button class="chip'+(k===flt?' on':'')+'" data-c="'+esc(k)+'">'+esc(k)+'</button>'});
+ c.innerHTML=h;
+ var q=$("q").value.trim().toLowerCase(),qd=clean(q);
+ var L=S.contacts.filter(function(x){
+  if(flt==="بدون فئة"){if(x.cat)return false}else if(flt!=="الكل"&&x.cat!==flt)return false;
+  if(!q)return true;
+  return x.name.toLowerCase().indexOf(q)>-1||(qd&&clean(x.phone).indexOf(qd)>-1)
+ }).sort(function(a,b){return a.name.localeCompare(b.name,"ar")});
+ if(!L.length){$("list").innerHTML='<div class="empty">'+(S.contacts.length?'مفيش نتائج':'لسه مفيش أرقام.<br>اضغط + للإضافة أو «استيراد» من جهات الاتصال.')+'</div>';return}
+ $("list").innerHTML=L.map(function(x){
+  return '<div class="item"><div class="av">'+esc(x.name.trim().charAt(0)||"؟")+'</div><div class="inf" data-e="'+x.id+'"><div class="nm">'+esc(x.name)+'</div><div class="sub">'+esc(x.phone)+'</div>'+(x.cat?'<div class="tag">'+esc(x.cat)+'</div>':'')+'</div><a class="call" href="tel:'+esc(clean(x.phone))+'" aria-label="اتصال">📞</a></div>'
+ }).join("")
+}
+function fillCats(sel,val){
+ $(sel).innerHTML='<option value="">بدون فئة</option>'+S.cats.map(function(k){return '<option'+(k===val?' selected':'')+'>'+esc(k)+'</option>'}).join("")
+}
+function openForm(id){
+ editId=id;var x=S.contacts.filter(function(c){return c.id===id})[0];
+ $("fTitle").textContent=x?"تعديل جهة اتصال":"جهة اتصال جديدة";
+ $("fn").value=x?x.name:"";$("fp").value=x?x.phone:"";
+ fillCats("fc",x?x.cat:(S.cats.indexOf(flt)>-1?flt:""));
+ $("delRow").style.display=x?"flex":"none";$("delAsk").style.display="none";
+ show("ovForm",true);setTimeout(function(){$("fn").focus()},50)
+}
+$("chips").onclick=function(e){var k=e.target.getAttribute("data-c");if(k){flt=k;render()}};
+$("list").onclick=function(e){var t=e.target.closest("[data-e]");if(t)openForm(t.getAttribute("data-e"))};
+$("q").oninput=render;
+$("fab").onclick=function(){openForm(null)};
+$("fCancel").onclick=function(){show("ovForm",false)};
+$("fSave").onclick=function(){
+ var n=$("fn").value.trim(),p=$("fp").value.trim();
+ if(!n||!clean(p)){$("fn").style.borderColor=n?"":"var(--red)";$("fp").style.borderColor=clean(p)?"":"var(--red)";return}
+ $("fn").style.borderColor=$("fp").style.borderColor="";
+ if(editId){S.contacts.forEach(function(c){if(c.id===editId){c.name=n;c.phone=p;c.cat=$("fc").value}})}
+ else S.contacts.push({id:"c"+Date.now()+Math.floor(Math.random()*1e4),name:n,phone:p,cat:$("fc").value});
+ save();show("ovForm",false);render()
+};
+$("fDel").onclick=function(){$("delAsk").style.display="block"};
+$("fDel2").onclick=function(){S.contacts=S.contacts.filter(function(c){return c.id!==editId});save();show("ovForm",false);render()};
+
+/* import */
+$("bImp").onclick=function(){$("pickBox").style.display="none";fillCats("pc","");show("ovImp",true)};
+$("iClose").onclick=function(){show("ovImp",false)};
+function showCand(list){
+ var have={};S.contacts.forEach(function(c){have[clean(c.phone)]=1});
+ cand=list.filter(function(x){return x.phone&&!have[clean(x.phone)]});
+ if(!cand.length){$("iMsg").textContent="مفيش أرقام جديدة للإضافة.";return}
+ $("pickBox").style.display="block";$("iMsg").textContent="لقينا "+cand.length+" رقم جديد. حدد اللي عاوزه.";
+ $("pk").innerHTML=cand.map(function(x,i){return '<label class="pi"><input type="checkbox" data-i="'+i+'"><b>'+esc(x.name||x.phone)+'</b><span>'+esc(x.phone)+'</span></label>'}).join("")
+}
+$("iPhone").onclick=function(){
+ if(!(navigator.contacts&&navigator.contacts.select)){$("iMsg").textContent="المتصفح ده مش بيدعم اختيار جهات الاتصال مباشرة (متاح في كروم أندرويد). استخدم ملف vCard بدلاً من كده.";return}
+ navigator.contacts.select(["name","tel"],{multiple:true}).then(function(res){
+  var out=[];res.forEach(function(c){var n=(c.name&&c.name[0])||"";(c.tel||[]).forEach(function(t){out.push({name:n,phone:t})})});
+  showCand(out)
+ }).catch(function(){$("iMsg").textContent="اتلغى الاختيار أو الإذن مش متاح."})
+};
+$("iFile").onclick=function(){$("vcf").click()};
+$("vcf").onchange=function(){
+ var f=this.files[0];if(!f)return;var fr=new FileReader();
+ fr.onload=function(){
+  var out=[],cards=String(fr.result).split(/BEGIN:VCARD/i).slice(1);
+  cards.forEach(function(cd){
+   var fn=(cd.match(/^FN[^:]*:(.*)$/mi)||[])[1]||"",ph=cd.match(/^TEL[^:]*:(.*)$/gmi)||[];
+   ph.forEach(function(l){out.push({name:fn.trim(),phone:l.replace(/^TEL[^:]*:/i,"").trim()})})
+  });
+  showCand(out)
+ };fr.readAsText(f);this.value=""
+};
+$("pAll").onclick=function(){document.querySelectorAll("#pk input").forEach(function(i){i.checked=true})};
+$("pOk").onclick=function(){
+ var cat=$("pc").value,n=0;
+ document.querySelectorAll("#pk input:checked").forEach(function(i){
+  var x=cand[+i.getAttribute("data-i")];
+  S.contacts.push({id:"c"+Date.now()+Math.floor(Math.random()*1e6),name:x.name||x.phone,phone:x.phone,cat:cat});n++
+ });
+ save();render();$("pickBox").style.display="none";$("iMsg").textContent="تمت إضافة "+n+" جهة اتصال."
+};
+
+/* settings */
+function renderCats(){
+ $("catList").innerHTML=S.cats.map(function(k,i){
+  var n=S.contacts.filter(function(c){return c.cat===k}).length;
+  return '<div class="cl"><input value="'+esc(k)+'" data-r="'+i+'"><span class="tag" style="align-self:center;flex:none">'+n+'</span><button class="btn d" data-x="'+i+'" style="flex:none">حذف</button></div>'
+ }).join("")
+}
+$("bSet").onclick=function(){renderCats();show("ovSet",true)};
+$("sClose").onclick=function(){show("ovSet",false);render()};
+$("ncAdd").onclick=function(){
+ var v=$("nc").value.trim();if(v&&S.cats.indexOf(v)<0){S.cats.push(v);save();$("nc").value="";renderCats()}
+};
+$("catList").onclick=function(e){
+ var i=e.target.getAttribute("data-x");if(i===null)return;
+ var k=S.cats[+i];S.cats.splice(+i,1);S.contacts.forEach(function(c){if(c.cat===k)c.cat=""});
+ if(flt===k)flt="الكل";save();renderCats()
+};
+$("catList").onchange=function(e){
+ var i=e.target.getAttribute("data-r");if(i===null)return;
+ var old=S.cats[+i],v=e.target.value.trim();
+ if(!v||(S.cats.indexOf(v)>-1&&v!==old)){e.target.value=old;return}
+ S.cats[+i]=v;S.contacts.forEach(function(c){if(c.cat===old)c.cat=v});
+ if(flt===old)flt=v;save()
+};
+$("bExp").onclick=function(){
+ $("sMsg").innerHTML="انسخ النص ده واحفظه في مكان آمن:<textarea readonly style='width:100%;height:110px;margin-top:6px;direction:ltr;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px'>"+esc(JSON.stringify(S))+"</textarea>";
+ var t=$("sMsg").querySelector("textarea");t.focus();t.select()
+};
+$("bRes").onclick=function(){
+ $("sMsg").innerHTML="الصق النسخة هنا:<textarea id='rt' style='width:100%;height:110px;margin-top:6px;direction:ltr;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px'></textarea><button class='btn p' id='rGo' style='margin-top:6px'>استرجاع</button>";
+ $("rGo").onclick=function(){
+  try{var o=JSON.parse($("rt").value);if(!o||!Array.isArray(o.contacts)||!Array.isArray(o.cats))throw 0;S=o;save();renderCats();render();$("sMsg").textContent="تم الاسترجاع."}
+  catch(e){$("sMsg").textContent="النسخة غير صالحة."}
+ }
+};
+render();
+function shareInit(){
+ var u=new URLSearchParams(location.search);
+ var txt=[u.get("title"),u.get("text"),u.get("url")].filter(Boolean).join(" ");
+ if(!txt)return;
+ txt=txt.replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632});
+ var m=txt.match(/\+?\d[\d\s\-().]{5,}\d/),ph=m?m[0].trim():"";
+ var nm=txt.replace(ph,"").replace(/https?:\/\/\S+/g," ").replace(/[:：\-–|]+/g," ").replace(/\s+/g," ").trim();
+ $("sn").value=nm;$("sp").value=ph;
+ var dup=S.contacts.filter(function(c){return ph&&clean(c.phone)===clean(ph)})[0],w=$("sw");
+ if(dup){w.style.display="block";w.textContent="الرقم موجود بالفعل باسم «"+dup.name+"». اختيار فئة هيحدّث فئته."}
+ $("sc").innerHTML=S.cats.concat([""]).map(function(k){return '<button class="btn p" data-k="'+esc(k)+'">'+(k?esc(k):"بدون فئة")+'</button>'}).join("");
+ $("sc").onclick=function(e){
+  var k=e.target.getAttribute("data-k");if(k===null)return;
+  var p=$("sp").value.trim(),n=$("sn").value.trim();
+  if(!clean(p)){$("sp").style.borderColor="var(--red)";return}
+  var d=S.contacts.filter(function(c){return clean(c.phone)===clean(p)})[0];
+  if(d){d.cat=k;if(n)d.name=n}else S.contacts.push({id:"c"+Date.now()+Math.floor(Math.random()*1e4),name:n||p,phone:p,cat:k});
+  save();show("ovSh",false);render()
+ };
+ $("sx").onclick=function(){show("ovSh",false)};
+ show("ovSh",true);
+ try{history.replaceState(null,"",location.pathname)}catch(e){}
+}
+shareInit();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+})();
+</script>
+</body>
+</html>
